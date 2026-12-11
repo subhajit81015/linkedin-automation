@@ -42,6 +42,20 @@ def test_api_prefix_normalization() -> None:
     assert cfg.api_v1_prefix == "/api/v1"
 
 
+def test_database_url_normalizes_postgresql_scheme() -> None:
+    cfg1 = Settings(database_url="postgresql://user:pass@localhost:5433/devdb", _env_file=None)
+    cfg2 = Settings(database_url="postgres://user:pass@localhost:5433/devdb", _env_file=None)
+    assert cfg1.database_url == "postgresql+psycopg://user:pass@localhost:5433/devdb"
+    assert cfg2.database_url == "postgresql+psycopg://user:pass@localhost:5433/devdb"
+
+
+def test_cors_origins_parses_csv_and_json() -> None:
+    csv_cfg = Settings(cors_origins="http://localhost:3000, https://app.example.com", _env_file=None)
+    json_cfg = Settings(cors_origins='["http://localhost:3000"]', _env_file=None)
+    assert csv_cfg.cors_origins == ["http://localhost:3000", "https://app.example.com"]
+    assert json_cfg.cors_origins == ["http://localhost:3000"]
+
+
 @pytest.mark.parametrize("bad_version", ["2025", "202513", "202500", "abcdef"])
 def test_invalid_linkedin_version_rejected(bad_version: str) -> None:
     with pytest.raises(ValidationError, match="linkedin_version"):
